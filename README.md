@@ -47,81 +47,104 @@ Un système de simulation RPG 2D où des agents IA collaborent dans un bureau vi
 ## Installation
 
 ### Prérequis
-- Node.js 18+
-- Docker et Docker Compose
+- **Node.js 18+** (pour le frontend uniquement)
+- **Docker et Docker Compose** (pour le backend complet)
 - Clés API (optionnelles pour MVP) :
   - OpenRouter API key
   - OpenAI API key (pour embeddings)
   - SerpAPI key (pour recherche web)
 
-### Étape 1 : Cloner et installer
+### 🚀 Démarrage Ultra-Rapide
 
 ```bash
-# Backend
-cd backend
-npm install
+# 1. Configuration (optionnel)
 cp .env.example .env
-# Éditer .env avec vos clés API
+# Éditer .env avec vos clés API si vous en avez
 
-# Frontend
-cd ../frontend
-npm install
-```
-
-### Étape 2 : Démarrer PostgreSQL
-
-```bash
-# À la racine du projet
+# 2. Démarrer le backend complet (PostgreSQL + API + WebSocket)
 docker-compose up -d
-```
 
-Attendez que PostgreSQL soit prêt (environ 10 secondes).
-
-### Étape 3 : Démarrer le backend
-
-```bash
-cd backend
-npm run dev
-```
-
-Le backend démarre sur :
-- HTTP API: http://localhost:3001
-- WebSocket: ws://localhost:3002
-
-La base de données est initialisée automatiquement au démarrage.
-
-### Étape 4 : Démarrer le frontend
-
-```bash
+# 3. Installer et lancer le frontend
 cd frontend
+npm install
 npm run dev
 ```
 
-Le frontend démarre sur : http://localhost:3000
+**C'est tout !** Ouvrez http://localhost:3000 🎉
+
+Le backend est **entièrement dockerisé** :
+- ✅ PostgreSQL avec pgvector
+- ✅ Backend Node.js avec hot-reload
+- ✅ WebSocket server
+- ✅ Initialisation automatique de la DB
+
+Le frontend tourne **hors Docker** pour un développement plus rapide.
+
+### Alternative : Script de démarrage
+
+```bash
+./start.sh
+```
+
+Le script vérifie les dépendances et lance tout automatiquement.
+
+### Commandes Docker Utiles
+
+```bash
+# Voir les logs
+docker-compose logs -f backend
+
+# Arrêter
+docker-compose down
+
+# Redémarrer
+docker-compose restart
+
+# Rebuild
+docker-compose up -d --build
+
+# Nettoyer complètement
+docker-compose down -v
+```
+
+Ou utilisez le **Makefile** :
+
+```bash
+make up      # Démarrer
+make down    # Arrêter
+make logs    # Voir les logs
+make clean   # Nettoyer
+```
 
 ## Configuration
 
-### Variables d'environnement (backend/.env)
+### Variables d'environnement
+
+Avec Docker, configurez vos clés API dans le fichier `.env` à **la racine du projet** :
+
+```bash
+# Copier le template
+cp .env.example .env
+```
+
+Puis éditez `.env` :
 
 ```env
-# Database
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/rpg_agents
-
 # OpenRouter (requis pour les agents IA)
-OPENROUTER_API_KEY=your_key_here
+OPENROUTER_API_KEY=sk-or-v1-xxxxx
 OPENROUTER_MODEL=anthropic/claude-3-sonnet-20240229
 
 # Web Search (optionnel, utilise mock par défaut)
-SERP_API_KEY=your_serpapi_key_here
+SERP_API_KEY=xxxxx
 
 # Embeddings (optionnel, RAG fonctionne sans)
-OPENAI_API_KEY=your_openai_key_here
+OPENAI_API_KEY=sk-xxxxx
 EMBEDDING_MODEL=text-embedding-ada-002
-
-# Server
-PORT=3001
-WS_PORT=3002
 ```
+
+**Note** : Ces variables sont automatiquement injectées dans le conteneur backend par `docker-compose.yml`.
+
+Pour plus de détails sur la configuration Docker, consultez [DOCKER.md](./DOCKER.md).
 
 ## Utilisation
 
@@ -134,14 +157,20 @@ WS_PORT=3002
      - Bob (developer)
      - Charlie (strategist)
 
-3. **Démarrer les agents** :
-   - Cliquer sur "Start Agents"
-   - Les agents commencent à interagir toutes les 5 secondes
+3. **Créer des agents personnalisés** :
+   - Cliquer sur "+ Add Agent"
+   - Remplir le formulaire (nom, rôle, traits de personnalité, description)
+   - L'agent apparaît immédiatement sur la map
 
-4. **Observer** :
-   - Carte 2D : Voir les agents et leurs bulles de dialogue
-   - Sidebar : État des agents (énergie, statut)
-   - Log Panel : Historique des conversations
+4. **Démarrer les agents** :
+   - Cliquer sur "▶ Start"
+   - Les agents commencent à interagir toutes les 5 secondes
+   - Ils se déplacent aléatoirement toutes les 8-12 secondes
+
+5. **Observer** :
+   - **Carte 2D** : Agents qui se déplacent avec bulles de dialogue
+   - **Sidebar** : État des agents (cliquez sur une carte pour détails)
+   - **Log Panel** : Historique des conversations (bouton Clear disponible)
 
 ## API Endpoints
 

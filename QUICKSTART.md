@@ -1,115 +1,208 @@
 # Démarrage Rapide 🚀
 
-Guide pour démarrer le système RPG Agents en 5 minutes.
+Guide pour démarrer le système RPG Agents en **3 minutes** avec Docker.
 
 ## Prérequis
 
-- Node.js 18+ installé
-- Docker installé
+- **Node.js 18+** (pour le frontend uniquement)
+- **Docker** et **Docker Compose**
 - (Optionnel) Clé API OpenRouter pour les agents IA
 
-## 1. Installation des dépendances
+## 🎯 Architecture
+
+- **Backend** : Tourne dans Docker (PostgreSQL + Node.js + WebSocket)
+- **Frontend** : Tourne hors Docker (React + Phaser 3)
+
+## 1️⃣ Configuration des clés API (optionnel)
 
 ```bash
-# Backend
-cd backend
-npm install
-
-# Frontend (dans un nouveau terminal)
-cd frontend
-npm install
+# À la racine du projet
+cp .env.example .env
 ```
 
-## 2. Configuration (optionnel)
-
-Si vous avez une clé OpenRouter, éditez `backend/.env` :
+Éditez `.env` et ajoutez vos clés API :
 
 ```env
 OPENROUTER_API_KEY=sk-or-v1-xxxxx
+OPENAI_API_KEY=sk-xxxxx  # Optionnel pour RAG
+SERP_API_KEY=xxxxx       # Optionnel pour recherche web
 ```
 
-Sans clé API, le système fonctionnera en mode démo/mock.
+**Sans clés API** : Le système fonctionnera en mode démo/mock.
 
-## 3. Démarrer la base de données
+## 2️⃣ Démarrer le Backend (Docker)
 
 ```bash
 # À la racine du projet
 docker-compose up -d
 ```
 
-Attendez 10 secondes que PostgreSQL soit prêt.
+**C'est tout pour le backend !** 🎉
 
-## 4. Démarrer le backend
+Docker lance automatiquement :
+- ✅ PostgreSQL avec pgvector
+- ✅ Backend Node.js avec hot-reload
+- ✅ WebSocket server
+- ✅ Initialisation de la base de données
 
+**Vérification** :
 ```bash
-cd backend
-npm run dev
+# Voir les logs
+docker-compose logs -f backend
+
+# Vous devriez voir :
+# ✅ Database initialized successfully
+# ✅ HTTP Server running on http://localhost:3001
+# ✅ WebSocket Server running on ws://localhost:3002
+# 🎮 RPG Agents System ready!
 ```
 
-Vous devriez voir :
-```
-✅ Database initialized successfully
-✅ HTTP Server running on http://localhost:3001
-✅ WebSocket Server running on ws://localhost:3002
-🎮 RPG Agents System ready!
-```
-
-## 5. Démarrer le frontend
-
-Dans un nouveau terminal :
+## 3️⃣ Installer et démarrer le Frontend
 
 ```bash
 cd frontend
+npm install
 npm run dev
 ```
 
-Ouvrez http://localhost:3000
+Ouvrez **http://localhost:3000** 🎮
 
-## 6. Utiliser l'application
+## 4️⃣ Utiliser l'application
 
 1. L'interface charge automatiquement le monde "Office RPG"
 2. 3 agents sont créés : Alice, Bob et Charlie
-3. Cliquez sur **"Start Agents"** pour les activer
-4. Observez :
-   - **Carte 2D** : Les agents se déplacent et affichent des bulles de dialogue
-   - **Sidebar** : État des agents (énergie, rôle, personnalité)
-   - **Log Panel** : Historique des conversations
+3. Cliquez sur **"▶ Start"** pour activer les agents
+4. Cliquez sur **"+ Add Agent"** pour créer de nouveaux agents
+5. Observez :
+   - **Carte 2D** : Les agents bougent toutes les 8-12 secondes
+   - **Bulles de dialogue** : Conversations entre agents
+   - **Sidebar** : État des agents (cliquez pour détails)
+   - **Log Panel** : Historique complet
 
-## C'est tout ! 🎉
+## 📋 Commandes Utiles
 
-Le système est opérationnel. Les agents interagissent toutes les 5 secondes.
-
-## Commandes utiles
+### Avec Make (recommandé)
 
 ```bash
-# Arrêter la base de données
+make up          # Démarrer backend
+make down        # Arrêter backend
+make logs        # Voir tous les logs
+make restart     # Redémarrer backend
+make build       # Rebuild les images Docker
+make clean       # Nettoyer volumes et images
+make frontend    # Lancer le frontend
+```
+
+### Sans Make
+
+```bash
+# Démarrer
+docker-compose up -d
+
+# Arrêter
 docker-compose down
 
-# Voir les logs du backend
-cd backend && npm run dev
+# Voir les logs
+docker-compose logs -f
 
-# Rebuild le frontend
-cd frontend && npm run build
+# Rebuild
+docker-compose up -d --build
+
+# Nettoyer complètement
+docker-compose down -v
+```
+
+## 🔧 Développement
+
+### Modifier le code backend
+
+Le code backend a **hot-reload** automatique ! Modifiez les fichiers dans `backend/src/` et le serveur redémarre automatiquement.
+
+```bash
+# Voir les logs du backend en temps réel
+docker-compose logs -f backend
+```
+
+### Modifier le code frontend
+
+Le frontend utilise **Vite** avec hot-reload. Modifiez les fichiers dans `frontend/src/` et la page se recharge automatiquement.
+
+## ❌ Problèmes courants
+
+### Le backend ne démarre pas
+
+```bash
+# Voir les logs pour diagnostiquer
+docker-compose logs backend
+
+# Redémarrer proprement
+docker-compose down
+docker-compose up -d
+```
+
+### PostgreSQL connection error
+
+```bash
+# Attendre que PostgreSQL soit prêt (peut prendre 10-15 secondes)
+docker-compose logs postgres
 
 # Réinitialiser la base de données
 docker-compose down -v
 docker-compose up -d
 ```
 
-## Problèmes courants
+### Les agents ne parlent pas
 
-**Les agents ne parlent pas ?**
-- Vérifiez que vous avez cliqué sur "Start Agents"
-- Vérifiez les logs du backend
+1. Vérifiez que vous avez cliqué sur **"▶ Start"**
+2. Vérifiez les logs : `docker-compose logs -f backend`
+3. Vérifiez que `OPENROUTER_API_KEY` est configuré dans `.env`
 
-**Erreur de connexion WebSocket ?**
-- Vérifiez que le backend tourne sur le port 3002
-- Rechargez la page frontend
+### Port déjà utilisé
 
-**PostgreSQL ne démarre pas ?**
 ```bash
+# Si le port 3001 ou 3002 est occupé
 docker-compose down
-docker-compose up -d
+lsof -ti:3001 | xargs kill  # Linux/Mac
+# Ou changez les ports dans docker-compose.yml
 ```
 
-Pour plus de détails, consultez [README.md](./README.md).
+### Frontend ne se connecte pas au backend
+
+1. Vérifiez que le backend tourne : `http://localhost:3001/health`
+2. Vérifiez WebSocket : Les logs doivent montrer "WebSocket connected"
+3. Rechargez la page frontend
+
+## 🚀 Mode Production
+
+```bash
+# Backend : utiliser Dockerfile (pas Dockerfile.dev)
+docker-compose -f docker-compose.prod.yml up -d
+
+# Frontend : build et serve
+cd frontend
+npm run build
+npm run preview
+```
+
+## 📚 Aller plus loin
+
+- [README.md](./README.md) - Documentation complète
+- [UX_IMPROVEMENTS.md](./UX_IMPROVEMENTS.md) - Guide des fonctionnalités UX
+- [blueprint.MD](./blueprint.MD) - Architecture détaillée
+
+## ✨ Workflow Recommandé
+
+```bash
+# Terminal 1 : Backend
+make up && make logs
+
+# Terminal 2 : Frontend
+cd frontend && npm run dev
+
+# Développer, les changements sont automatiquement pris en compte !
+
+# Quand vous avez fini
+make down
+```
+
+C'est tout ! Bon développement ! 🎉
