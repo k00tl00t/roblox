@@ -3,6 +3,7 @@ import axios from 'axios';
 import GameCanvas from './components/GameCanvas';
 import SidebarAgents from './components/SidebarAgents';
 import LogPanel from './components/LogPanel';
+import ConfigModal from './components/ConfigModal';
 import { WorldState, Message, WSEvent } from './types';
 
 const API_URL = 'http://localhost:3001/api';
@@ -13,11 +14,24 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [wsConnected, setWsConnected] = useState(false);
   const [engineRunning, setEngineRunning] = useState(false);
+  const [showConfigModal, setShowConfigModal] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   useEffect(() => {
     initializeWorld();
     connectWebSocket();
   }, []);
+
+  // Auto-refresh world state every 3 seconds
+  useEffect(() => {
+    if (!autoRefresh || !worldState) return;
+
+    const interval = setInterval(() => {
+      loadWorldState(worldState.world.id);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [autoRefresh, worldState]);
 
   const initializeWorld = async () => {
     try {
@@ -160,6 +174,16 @@ function App() {
     }
   };
 
+  const handleAgentCreated = async () => {
+    if (worldState) {
+      await loadWorldState(worldState.world.id);
+    }
+  };
+
+  const clearMessages = () => {
+    setMessages([]);
+  };
+
   if (!worldState) {
     return (
       <div className="flex items-center justify-center h-screen bg-gray-900">
@@ -173,21 +197,47 @@ function App() {
       <div className="flex-1 flex flex-col">
         <div className="bg-gray-800 p-4 border-b border-gray-700">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold">RPG Agents Office</h1>
-            <div className="flex items-center gap-4">
+            <div>
+              <h1 className="text-2xl font-bold">RPG Agents Office</h1>
+              <p className="text-sm text-gray-400 mt-1">
+                {worldState.agents.length} agent{worldState.agents.length !== 1 ? 's' : ''} • {messages.length} message{messages.length !== 1 ? 's' : ''}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-green-500' : 'bg-red-500'}`} />
                 <span className="text-sm">{wsConnected ? 'Connected' : 'Disconnected'}</span>
               </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="auto-refresh"
+                  checked={autoRefresh}
+                  onChange={(e) => setAutoRefresh(e.target.checked)}
+                  className="w-4 h-4"
+                />
+                <label htmlFor="auto-refresh" className="text-sm cursor-pointer">
+                  Auto-refresh
+                </label>
+              </div>
+
+              <button
+                onClick={() => setShowConfigModal(true)}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded transition-colors"
+              >
+                + Add Agent
+              </button>
+
               <button
                 onClick={engineRunning ? stopEngine : startEngine}
-                className={`px-4 py-2 rounded ${
+                className={`px-4 py-2 rounded font-medium transition-colors ${
                   engineRunning
                     ? 'bg-red-600 hover:bg-red-700'
                     : 'bg-green-600 hover:bg-green-700'
                 }`}
               >
-                {engineRunning ? 'Stop Agents' : 'Start Agents'}
+                {engineRunning ? '⏸ Stop' : '▶ Start'}
               </button>
             </div>
           </div>
@@ -197,10 +247,18 @@ function App() {
           <GameCanvas world={worldState.world} agents={worldState.agents} />
         </div>
 
-        <LogPanel messages={messages} />
+        <LogPanel messages={messages} onClear={clearMessages} />
       </div>
 
       <SidebarAgents agents={worldState.agents} />
+
+      {showConfigModal && (
+        <ConfigModal
+          worldId={worldState.world.id}
+          onClose={() => setShowConfigModal(false)}
+          onAgentCreated={handleAgentCreated}
+        />
+      )}
     </div>
   );
 }

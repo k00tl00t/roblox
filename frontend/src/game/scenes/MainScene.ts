@@ -7,6 +7,8 @@ export default class MainScene extends Phaser.Scene {
   private tileSize: number = 32;
   private gridWidth: number = 25;
   private gridHeight: number = 18;
+  private movementTimer?: Phaser.Time.TimerEvent;
+  private obstacles: Set<string> = new Set();
 
   constructor() {
     super({ key: 'MainScene' });
@@ -29,6 +31,51 @@ export default class MainScene extends Phaser.Scene {
 
     // Add some decorations
     this.createDecorations();
+
+    // Start random movement timer (every 8-12 seconds)
+    this.startRandomMovement();
+  }
+
+  private startRandomMovement() {
+    this.movementTimer = this.time.addEvent({
+      delay: Phaser.Math.Between(8000, 12000),
+      callback: this.moveRandomAgent,
+      callbackScope: this,
+      loop: true
+    });
+  }
+
+  private moveRandomAgent() {
+    // Get all agent sprites
+    const sprites = Array.from(this.agentSprites.values());
+    if (sprites.length === 0) return;
+
+    // Pick a random agent
+    const randomSprite = Phaser.Utils.Array.GetRandom(sprites);
+    const agent = randomSprite.getAgent();
+
+    // Try to find a valid new position (max 5 attempts)
+    for (let i = 0; i < 5; i++) {
+      const newX = Phaser.Math.Between(2, this.gridWidth - 3);
+      const newY = Phaser.Math.Between(2, this.gridHeight - 3);
+
+      const posKey = `${newX},${newY}`;
+
+      // Check if position is not an obstacle
+      if (!this.obstacles.has(posKey)) {
+        // Move the agent visually (will be synced with backend later)
+        randomSprite.updatePosition(newX, newY, true);
+        break;
+      }
+    }
+
+    // Schedule next movement
+    this.movementTimer?.reset({
+      delay: Phaser.Math.Between(8000, 12000),
+      callback: this.moveRandomAgent,
+      callbackScope: this,
+      loop: true
+    });
   }
 
   private createAgentTexture() {
@@ -123,6 +170,9 @@ export default class MainScene extends Phaser.Scene {
       const desk = this.add.image(x * this.tileSize, y * this.tileSize, 'desk');
       desk.setOrigin(0, 0);
       desk.setDepth(5);
+
+      // Mark desk positions as obstacles
+      this.obstacles.add(`${x},${y}`);
     });
 
     // Add walls around the edges
@@ -130,21 +180,32 @@ export default class MainScene extends Phaser.Scene {
       const topWall = this.add.image(x * this.tileSize, 0, 'wall');
       topWall.setOrigin(0, 0);
       topWall.setDepth(5);
+      this.obstacles.add(`${x},0`);
 
       const bottomWall = this.add.image(x * this.tileSize, (this.gridHeight - 1) * this.tileSize, 'wall');
       bottomWall.setOrigin(0, 0);
       bottomWall.setDepth(5);
+      this.obstacles.add(`${x},${this.gridHeight - 1}`);
     }
 
     for (let y = 1; y < this.gridHeight - 1; y++) {
       const leftWall = this.add.image(0, y * this.tileSize, 'wall');
       leftWall.setOrigin(0, 0);
       leftWall.setDepth(5);
+      this.obstacles.add(`0,${y}`);
 
       const rightWall = this.add.image((this.gridWidth - 1) * this.tileSize, y * this.tileSize, 'wall');
       rightWall.setOrigin(0, 0);
       rightWall.setDepth(5);
+      this.obstacles.add(`${this.gridWidth - 1},${y}`);
     }
+  }
+
+  destroy() {
+    if (this.movementTimer) {
+      this.movementTimer.destroy();
+    }
+    super.destroy();
   }
 
   updateAgents(agents: Agent[]) {

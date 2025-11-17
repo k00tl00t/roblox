@@ -3,9 +3,10 @@ import { Message } from '../types';
 
 interface Props {
   messages: Message[];
+  onClear?: () => void;
 }
 
-function LogPanel({ messages }: Props) {
+function LogPanel({ messages, onClear }: Props) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -23,8 +24,16 @@ function LogPanel({ messages }: Props) {
 
   return (
     <div className="h-48 bg-gray-900 border-t border-gray-700 flex flex-col">
-      <div className="p-2 bg-gray-800 border-b border-gray-700">
+      <div className="p-2 bg-gray-800 border-b border-gray-700 flex items-center justify-between">
         <h3 className="font-bold">Conversation Log</h3>
+        {onClear && messages.length > 0 && (
+          <button
+            onClick={onClear}
+            className="px-3 py-1 text-sm bg-gray-700 hover:bg-gray-600 rounded transition-colors"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-2">
